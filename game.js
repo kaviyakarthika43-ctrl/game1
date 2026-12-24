@@ -11,10 +11,59 @@ const game = {
     x: 0,
     y: 0,
     radius: 16,
+    width: 28,
+    height: 28,
     speed: 220,
   },
+  obstacles: [],
   keys: new Set(),
 };
+
+function createObstacles(width, height) {
+  const cx = width / 2;
+  const cy = height / 2;
+  return [
+    // Walls
+    { type: "wall", x: Math.max(40, cx - 260), y: Math.max(40, cy - 180), width: 160, height: 28 },
+    { type: "wall", x: Math.min(width - 200, cx + 100), y: Math.max(40, cy - 180), width: 160, height: 28 },
+    { type: "wall", x: Math.max(40, cx - 260), y: Math.min(height - 80, cy + 120), width: 28, height: 140 },
+    { type: "wall", x: Math.min(width - 80, cx + 232), y: Math.min(height - 80, cy + 120), width: 28, height: 140 },
+    // Rocks
+    { type: "rock", x: cx - 120, y: cy - 60, width: 48, height: 42 },
+    { type: "rock", x: cx + 130, y: cy + 20, width: 54, height: 46 },
+    // Trees
+    { type: "tree", x: cx - 200, y: cy + 20, width: 52, height: 56 },
+    { type: "tree", x: cx + 170, y: cy - 90, width: 56, height: 60 },
+    // Other solid objects (crates)
+    { type: "crate", x: cx - 20, y: cy - 110, width: 40, height: 40 },
+    { type: "crate", x: cx + 40, y: cy + 90, width: 44, height: 44 },
+  ];
+}
+
+function getPlayerSpriteBox(x, y) {
+  const halfW = game.player.width / 2;
+  const halfH = game.player.height / 2;
+  return {
+    x: x - halfW,
+    y: y - halfH,
+    width: game.player.width,
+    height: game.player.height,
+  };
+}
+
+function rectsOverlap(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+function collidesWithObstacles(x, y) {
+  const playerBox = getPlayerSpriteBox(x, y);
+  return game.obstacles.some((obs) => rectsOverlap(playerBox, obs));
+}
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -24,6 +73,8 @@ function resizeCanvas() {
   canvas.width = Math.floor(game.width * dpr);
   canvas.height = Math.floor(game.height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  game.obstacles = createObstacles(game.width, game.height);
 
   if (game.player.x === 0 && game.player.y === 0) {
     game.player.x = game.width / 2;
@@ -67,11 +118,18 @@ function update(dt) {
     dy *= inv;
   }
 
-  game.player.x += dx * game.player.speed * dt;
-  game.player.y += dy * game.player.speed * dt;
+  const stepX = dx * game.player.speed * dt;
+  const stepY = dy * game.player.speed * dt;
 
-  game.player.x = Math.min(Math.max(game.player.x, game.player.radius), game.width - game.player.radius);
-  game.player.y = Math.min(Math.max(game.player.y, game.player.radius), game.height - game.player.radius);
+  const nextX = Math.min(Math.max(game.player.x + stepX, game.player.radius), game.width - game.player.radius);
+  if (!collidesWithObstacles(nextX, game.player.y)) {
+    game.player.x = nextX;
+  }
+
+  const nextY = Math.min(Math.max(game.player.y + stepY, game.player.radius), game.height - game.player.radius);
+  if (!collidesWithObstacles(game.player.x, nextY)) {
+    game.player.y = nextY;
+  }
 }
 
 function renderBackground() {
@@ -120,8 +178,63 @@ function renderUI() {
   }
 }
 
+function renderObstacles() {
+  for (const obs of game.obstacles) {
+    ctx.save();
+    if (obs.type === "wall") {
+      ctx.fillStyle = "#455a64";
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = "#78909c";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+    } else if (obs.type === "rock") {
+      const cx = obs.x + obs.width / 2;
+      const cy = obs.y + obs.height / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, obs.y + 2);
+      ctx.lineTo(obs.x + obs.width - 4, obs.y + obs.height * 0.35);
+      ctx.lineTo(obs.x + obs.width - 6, obs.y + obs.height - 4);
+      ctx.lineTo(obs.x + 6, obs.y + obs.height - 2);
+      ctx.lineTo(obs.x + 4, obs.y + obs.height * 0.4);
+      ctx.closePath();
+      ctx.fillStyle = "#607d8b";
+      ctx.fill();
+      ctx.strokeStyle = "#90a4ae";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (obs.type === "tree") {
+      const cx = obs.x + obs.width / 2;
+      const trunkW = obs.width * 0.28;
+      const trunkH = obs.height * 0.35;
+      ctx.fillStyle = "#5d4037";
+      ctx.fillRect(cx - trunkW / 2, obs.y + obs.height - trunkH, trunkW, trunkH);
+      ctx.beginPath();
+      ctx.arc(cx, obs.y + obs.height * 0.42, obs.width * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = "#2e7d32";
+      ctx.fill();
+      ctx.strokeStyle = "#66bb6a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#8d6e63";
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = "#bcaaa4";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.beginPath();
+      ctx.moveTo(obs.x, obs.y);
+      ctx.lineTo(obs.x + obs.width, obs.y + obs.height);
+      ctx.moveTo(obs.x + obs.width, obs.y);
+      ctx.lineTo(obs.x, obs.y + obs.height);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function render() {
   renderBackground();
+  renderObstacles();
   renderPlayer();
   renderUI();
 }
