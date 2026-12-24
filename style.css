@@ -9,23 +9,120 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background-color: #1a1a2e;
-    font-family: system-ui, -apple-system, sans-serif;
+    background-color: #050507;
+    color: #c8c8d0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+}
+
+#game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+#hud {
+    width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    background-color: #0c0d12;
+    border: 1px solid #22242e;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
+}
+
+.hud-title {
+    font-weight: 700;
+    color: #b32626;
+    letter-spacing: 0.14em;
+}
+
+.hud-status {
+    display: flex;
+    gap: 20px;
+    color: #9aa0ab;
+}
+
+#key-status.collected {
+    color: #d4af37;
+    font-weight: 600;
 }
 
 #game-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 12px;
-    background-color: #16213e;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    position: relative;
+    padding: 6px;
+    background-color: #0b0c10;
+    border: 1px solid #1f222b;
+    border-radius: 8px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95);
 }
 
 #gameCanvas {
     display: block;
-    background-color: #0f3460;
-    border: 2px solid #e94560;
-    border-radius: 6px;
+    background-color: #07080a;
+    border: 1px solid #2a1215;
+    border-radius: 4px;
+    cursor: crosshair;
+}
+
+#overlay {
+    position: absolute;
+    inset: 6px;
+    background: rgba(4, 4, 6, 0.88);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    padding: 24px;
+    border-radius: 4px;
+}
+
+#overlay.hidden {
+    display: none;
+}
+
+#overlay-title {
+    font-size: 2.2rem;
+    letter-spacing: 0.15em;
+    color: #c92a2a;
+}
+
+#overlay-message {
+    max-width: 420px;
+    line-height: 1.5;
+    color: #b0b5c0;
+}
+
+#restart-btn {
+    padding: 10px 24px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f1f3f5;
+    background-color: #8c1d1d;
+    border: 1px solid #b32626;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+#restart-btn:hover {
+    background-color: #b32626;
+}
+
+#controls-hint {
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+#controls-hint span {
+    color: #9ca3af;
+    font-weight: 600;
 }
