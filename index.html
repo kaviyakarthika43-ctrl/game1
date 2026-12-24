@@ -1,35 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Basement Escape</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Storm Navigation</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-    <div id="game-wrapper">
-        <header id="hud">
-            <div class="hud-title">BASEMENT ESCAPE</div>
-            <div class="hud-status">
-                <span id="key-status">Key: Missing</span>
-                <span id="game-state">Explore the dark...</span>
-            </div>
-        </header>
-
-        <div id="game-container">
-            <canvas id="gameCanvas" width="800" height="600"></canvas>
-            <div id="overlay" class="hidden">
-                <h1 id="overlay-title">BASEMENT ESCAPE</h1>
-                <p id="overlay-message">Find the rusted key and reach the exit door. Avoid what lurks in the dark.</p>
-                <button id="restart-btn" type="button">Play Again</button>
-            </div>
-        </div>
-
-        <footer id="controls-hint">
-            Move: <span>WASD</span> or <span>Arrow Keys</span> &bull; Aim Flashlight: <span>Mouse</span>
-        </footer>
-    </div>
-
-    <script src="script.js"></script>
+  <canvas id="gameCanvas"></canvas>
+  <script src="game.js"></script>
 </body>
 </html>
