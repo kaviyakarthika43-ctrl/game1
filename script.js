@@ -25,6 +25,17 @@ const walls = [
     { x: 600, y: 380, w: 30, h: 130 }
 ];
 
+const obstacles = [
+    { type: 'crate', x: 70, y: 90, w: 42, h: 42 },
+    { type: 'crate', x: 70, y: 138, w: 36, h: 36 },
+    { type: 'table', x: 230, y: 450, w: 80, h: 44 },
+    { type: 'boiler', x: 380, y: 60, w: 64, h: 52 },
+    { type: 'shelf', x: 520, y: 490, w: 60, h: 28 },
+    { type: 'crate', x: 665, y: 460, w: 44, h: 44 }
+];
+
+const solidObjects = [...walls, ...obstacles];
+
 const exitDoor = {
     x: canvas.width - 36,
     y: canvas.height / 2 - 40,
@@ -98,13 +109,13 @@ function circleRectCollide(cx, cy, cr, rect) {
 function moveWithWalls(entity, dx, dy) {
     const nextX = entity.x + dx;
     const clampedX = Math.max(entity.radius + 8, Math.min(canvas.width - entity.radius - 8, nextX));
-    if (!walls.some((w) => circleRectCollide(clampedX, entity.y, entity.radius, w))) {
+    if (!solidObjects.some((obj) => circleRectCollide(clampedX, entity.y, entity.radius, obj))) {
         entity.x = clampedX;
     }
 
     const nextY = entity.y + dy;
     const clampedY = Math.max(entity.radius + 8, Math.min(canvas.height - entity.radius - 8, nextY));
-    if (!walls.some((w) => circleRectCollide(entity.x, clampedY, entity.radius, w))) {
+    if (!solidObjects.some((obj) => circleRectCollide(entity.x, clampedY, entity.radius, obj))) {
         entity.y = clampedY;
     }
 }
@@ -223,6 +234,40 @@ function drawWalls() {
         ctx.strokeStyle = '#2c303b';
         ctx.lineWidth = 2;
         ctx.strokeRect(w.x, w.y, w.w, w.h);
+    }
+}
+
+function drawObstacles() {
+    for (const obj of obstacles) {
+        if (obj.type === 'crate') {
+            ctx.fillStyle = '#3b2a1e';
+            ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+            ctx.strokeStyle = '#5c4330';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obj.x, obj.y, obj.w, obj.h);
+            ctx.beginPath();
+            ctx.moveTo(obj.x, obj.y);
+            ctx.lineTo(obj.x + obj.w, obj.y + obj.h);
+            ctx.stroke();
+        } else if (obj.type === 'table') {
+            ctx.fillStyle = '#2e221b';
+            ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+            ctx.strokeStyle = '#4a372c';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obj.x, obj.y, obj.w, obj.h);
+        } else if (obj.type === 'boiler') {
+            ctx.fillStyle = '#262930';
+            ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+            ctx.strokeStyle = '#49312b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obj.x, obj.y, obj.w, obj.h);
+        } else if (obj.type === 'shelf') {
+            ctx.fillStyle = '#23262e';
+            ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+            ctx.strokeStyle = '#3c414d';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obj.x, obj.y, obj.w, obj.h);
+        }
     }
 }
 
@@ -353,6 +398,7 @@ function drawDarkness() {
 function draw() {
     drawBasementFloor();
     drawWalls();
+    drawObstacles();
     drawExitDoor();
     drawKey();
     drawEntities();
