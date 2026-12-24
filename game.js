@@ -16,6 +16,9 @@ const game = {
     speed: 220,
   },
   obstacles: [],
+  shelter: null,
+  nearShelter: false,
+  inShelter: false,
   keys: new Set(),
 };
 
@@ -38,6 +41,33 @@ function createObstacles(width, height) {
     { type: "crate", x: cx - 20, y: cy - 110, width: 40, height: 40 },
     { type: "crate", x: cx + 40, y: cy + 90, width: 44, height: 44 },
   ];
+}
+
+function createShelter(width, height) {
+  const w = 110;
+  const h = 84;
+  const x = Math.max(40, width / 2 - w / 2);
+  const y = Math.max(40, height / 2 - 260);
+  return {
+    x,
+    y,
+    width: w,
+    height: h,
+    entrance: {
+      x: x + w / 2 - 20,
+      y: y + h - 8,
+      width: 40,
+      height: 16,
+    },
+  };
+}
+
+function isNearShelter() {
+  if (!game.shelter) return false;
+  const ent = game.shelter.entrance;
+  const entCx = ent.x + ent.width / 2;
+  const entCy = ent.y + ent.height / 2;
+  return Math.hypot(game.player.x - entCx, game.player.y - entCy) < 64;
 }
 
 function getPlayerSpriteBox(x, y) {
@@ -75,6 +105,16 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   game.obstacles = createObstacles(game.width, game.height);
+  game.shelter = createShelter(game.width, game.height);
+  if (game.shelter) {
+    game.obstacles.push({
+      type: "shelter",
+      x: game.shelter.x,
+      y: game.shelter.y,
+      width: game.shelter.width,
+      height: game.shelter.height,
+    });
+  }
 
   if (game.player.x === 0 && game.player.y === 0) {
     game.player.x = game.width / 2;
@@ -90,6 +130,11 @@ function handleKeyDown(event) {
 
   if (game.state === "title" && (event.code === "Space" || event.code === "Enter")) {
     game.state = "playing";
+    return;
+  }
+
+  if (game.state === "playing" && event.code === "Space" && game.nearShelter) {
+    game.inShelter = !game.inShelter;
   }
 }
 
@@ -101,6 +146,11 @@ function update(dt) {
   game.elapsed += dt;
 
   if (game.state !== "playing") {
+    return;
+  }
+
+  game.nearShelter = isNearShelter();
+  if (game.inShelter) {
     return;
   }
 
@@ -175,6 +225,20 @@ function renderUI() {
     ctx.fillStyle = "#90caf9";
     ctx.font = "18px system-ui, sans-serif";
     ctx.fillText("Press Space or Enter to Start", game.width / 2, game.height / 2 + 24);
+  } else if (game.state === "playing" && game.nearShelter) {
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(7, 19, 31, 0.75)";
+    ctx.fillRect(game.width / 2 - 150, game.height - 64, 300, 36);
+    ctx.strokeStyle = "#ffb74d";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(game.width / 2 - 150, game.height - 64, 300, 36);
+
+    ctx.fillStyle = "#ffe082";
+    ctx.font = "bold 15px system-ui, sans-serif";
+    const msg = game.inShelter
+      ? "Inside shelter - Press Space to leave"
+      : "Press Space to enter shelter";
+    ctx.fillText(msg, game.width / 2, game.height - 41);
   }
 }
 
@@ -215,6 +279,27 @@ function renderObstacles() {
       ctx.strokeStyle = "#66bb6a";
       ctx.lineWidth = 2;
       ctx.stroke();
+    } else if (obs.type === "shelter") {
+      // Shelter body
+      ctx.fillStyle = "#37474f";
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = "#90a4ae";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+
+      // Roof accent
+      ctx.fillStyle = "#263238";
+      ctx.fillRect(obs.x + 6, obs.y + 6, obs.width - 12, obs.height - 20);
+
+      // Clearly visible entrance
+      if (game.shelter) {
+        const ent = game.shelter.entrance;
+        ctx.fillStyle = "#ffb74d";
+        ctx.fillRect(ent.x, ent.y - 6, ent.width, ent.height);
+        ctx.strokeStyle = "#ffe082";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ent.x, ent.y - 6, ent.width, ent.height);
+      }
     } else {
       ctx.fillStyle = "#8d6e63";
       ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
