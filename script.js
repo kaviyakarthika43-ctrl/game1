@@ -15,6 +15,10 @@ let lastTime = 0;
 let gameOver = false;
 let flickerTimer = 0;
 let lightFlicker = 1;
+let bulbTimer = 0;
+let bulbIntensity = 0.25;
+
+const overheadBulb = { x: 410, y: 155 };
 
 const walls = [
     { x: 160, y: 110, w: 30, h: 190 },
@@ -142,6 +146,14 @@ function update(dt) {
     if (flickerTimer > 0.12) {
         flickerTimer = 0;
         lightFlicker = Math.random() < 0.08 ? 0.65 : 0.94 + Math.random() * 0.06;
+    }
+
+    // Flickering overhead basement bulb
+    bulbTimer += dt;
+    if (bulbTimer > 0.09) {
+        bulbTimer = 0;
+        const r = Math.random();
+        bulbIntensity = r < 0.12 ? 0.04 : r < 0.25 ? 0.35 : 0.18 + Math.random() * 0.08;
     }
 
     // Player movement
@@ -360,43 +372,78 @@ function drawPlayer() {
     ctx.restore();
 }
 
+function drawShadows() {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    for (const obj of solidObjects) {
+        const cx = obj.x + obj.w / 2;
+        const cy = obj.y + obj.h / 2;
+        const dx = cx - player.x;
+        const dy = cy - player.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const offsetX = (dx / dist) * 14;
+        const offsetY = (dy / dist) * 14;
+        ctx.fillRect(obj.x + offsetX, obj.y + offsetY, obj.w, obj.h);
+    }
+    ctx.restore();
+}
+
 function drawDarkness() {
     const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
 
     ctx.save();
-    // Ambient darkness layer
+    // Ambient darkness layer with limited visibility around the player
     const darkness = ctx.createRadialGradient(
         player.x,
         player.y,
-        35 * lightFlicker,
+        28 * lightFlicker,
         player.x,
         player.y,
-        250 * lightFlicker
+        210 * lightFlicker
     );
     darkness.addColorStop(0, 'rgba(0, 0, 0, 0.05)');
-    darkness.addColorStop(0.55, 'rgba(0, 0, 0, 0.72)');
-    darkness.addColorStop(1, 'rgba(0, 0, 0, 0.97)');
+    darkness.addColorStop(0.5, 'rgba(0, 0, 0, 0.78)');
+    darkness.addColorStop(1, 'rgba(0, 0, 0, 0.98)');
 
     ctx.fillStyle = darkness;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle directional flashlight beam
+    // Directional flashlight beam
     ctx.globalCompositeOperation = 'lighter';
-    const beam = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, 260);
-    beam.addColorStop(0, `rgba(255, 240, 200, ${0.14 * lightFlicker})`);
-    beam.addColorStop(1, 'rgba(255, 240, 200, 0)');
+    const beam = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, 270 * lightFlicker);
+    beam.addColorStop(0, `rgba(255, 238, 195, ${0.22 * lightFlicker})`);
+    beam.addColorStop(0.6, `rgba(255, 225, 170, ${0.09 * lightFlicker})`);
+    beam.addColorStop(1, 'rgba(255, 225, 170, 0)');
 
     ctx.fillStyle = beam;
     ctx.beginPath();
     ctx.moveTo(player.x, player.y);
-    ctx.arc(player.x, player.y, 260, angle - 0.38, angle + 0.38);
+    ctx.arc(player.x, player.y, 270 * lightFlicker, angle - 0.36, angle + 0.36);
     ctx.closePath();
     ctx.fill();
+
+    // Flickering overhead basement bulb
+    const bulbGlow = ctx.createRadialGradient(
+        overheadBulb.x,
+        overheadBulb.y,
+        4,
+        overheadBulb.x,
+        overheadBulb.y,
+        130
+    );
+    bulbGlow.addColorStop(0, `rgba(255, 170, 90, ${bulbIntensity})`);
+    bulbGlow.addColorStop(1, 'rgba(255, 170, 90, 0)');
+    ctx.fillStyle = bulbGlow;
+    ctx.beginPath();
+    ctx.arc(overheadBulb.x, overheadBulb.y, 130, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
 }
 
 function draw() {
     drawBasementFloor();
+    drawShadows();
     drawWalls();
     drawObstacles();
     drawExitDoor();
