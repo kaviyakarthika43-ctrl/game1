@@ -42,7 +42,10 @@ function initGame() {
         y: canvas.height / 2,
         radius: 14,
         speed: 190,
-        hasKey: false
+        hasKey: false,
+        isMoving: false,
+        facing: 'right',
+        animTime: 0
     };
 
     keyItem = {
@@ -138,7 +141,15 @@ function update(dt) {
     if (keys['a'] || keys['arrowleft']) moveX -= 1;
     if (keys['d'] || keys['arrowright']) moveX += 1;
 
-    if (moveX !== 0 || moveY !== 0) {
+    player.isMoving = moveX !== 0 || moveY !== 0;
+    player.animTime += dt;
+
+    if (player.isMoving) {
+        if (Math.abs(moveX) >= Math.abs(moveY)) {
+            player.facing = moveX > 0 ? 'right' : 'left';
+        } else {
+            player.facing = moveY > 0 ? 'down' : 'up';
+        }
         const len = Math.hypot(moveX, moveY);
         moveX = (moveX / len) * player.speed * dt;
         moveY = (moveY / len) * player.speed * dt;
@@ -250,11 +261,58 @@ function drawEntities() {
     ctx.arc(monster.x + 5, monster.y - 3, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Player
-    ctx.fillStyle = '#ced4da';
+    drawPlayer();
+}
+
+function drawPlayer() {
+    const { x, y, isMoving, facing, animTime } = player;
+
+    // Idle: slow breathing bob; Walking: brisk stride cycle
+    const bob = isMoving ? Math.abs(Math.sin(animTime * 12)) * 2.5 : Math.sin(animTime * 3) * 1.2;
+    const stride = isMoving ? Math.sin(animTime * 12) * 5 : 0;
+    const armSwing = isMoving ? Math.sin(animTime * 12) * 4 : Math.sin(animTime * 3) * 0.8;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.ellipse(0, 12, 10, 4, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Legs (animated stride when walking)
+    ctx.fillStyle = '#2b303a';
+    ctx.fillRect(-6, 4 + stride * 0.5, 4, 8);
+    ctx.fillRect(2, 4 - stride * 0.5, 4, 8);
+
+    // Torso
+    ctx.fillStyle = '#495057';
+    ctx.fillRect(-8, -6 - bob, 16, 12);
+
+    // Arms
+    ctx.fillStyle = '#868e96';
+    ctx.fillRect(-11, -5 - bob - armSwing * 0.5, 3, 9);
+    ctx.fillRect(8, -5 - bob + armSwing * 0.5, 3, 9);
+
+    // Head
+    ctx.fillStyle = '#dee2e6';
+    ctx.beginPath();
+    ctx.arc(0, -11 - bob, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes based on facing direction
+    ctx.fillStyle = '#111317';
+    if (facing === 'left') {
+        ctx.fillRect(-5, -13 - bob, 2, 2);
+    } else if (facing === 'right') {
+        ctx.fillRect(3, -13 - bob, 2, 2);
+    } else if (facing === 'down') {
+        ctx.fillRect(-3, -12 - bob, 2, 2);
+        ctx.fillRect(1, -12 - bob, 2, 2);
+    }
+
+    ctx.restore();
 }
 
 function drawDarkness() {
